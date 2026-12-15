@@ -33,6 +33,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/judgments_2026.json
+          git add data/judgments_2025.json
           if git diff --staged --quiet; then
             echo "No new judgments found."
           else
