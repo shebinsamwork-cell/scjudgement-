@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Supreme Court of India — 2026 Judgments by Judge</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+  <header class="bg-slate-900 text-white border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div>
+        <h1 class="text-xl font-bold tracking-tight">Supreme Court of India — 2026 Judgment Tracker</h1>
+        <p class="text-xs text-slate-400">Categorized by Authoring Judge &amp; Presiding Bench • Source: AWS Open Data (vanga/indian-supreme-court-judgments)</p>
+      </div>
+      <div id="lastUpdated" class="text-xs bg-slate-800 text-slate-300 px-3 py-1.5 rounded-md font-mono">
+        Loading metadata...
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+    <!-- KPI Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+        <div class="text-xs font-medium text-slate-500 uppercase">Total 2026 Records</div>
+        <div id="kpiTotal" class="text-2xl font-bold mt-1">—</div>
+      </div>
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+        <div class="text-xs font-medium text-slate-500 uppercase">Authored Judgments Attributed</div>
+        <div id="kpiAuthored" class="text-2xl font-bold text-indigo-600 mt-1">—</div>
+      </div>
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+        <div class="text-xs font-medium text-slate-500 uppercase">Judges Indexed</div>
+        <div id="kpiJudges" class="text-2xl font-bold text-emerald-600 mt-1">—</div>
+      </div>
+    </section>
+
+    <!-- Main Split View -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Left Sidebar: Judge List -->
+      <aside class="lg:col-span-4 bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col h-[720px]">
+        <div class="p-4 border-b border-slate-200 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-semibold text-sm text-slate-800">Justices (2026)</h2>
+            <button id="resetJudgeBtn" class="text-xs text-indigo-600 hover:underline hidden">Clear Filter</button>
+          </div>
+          <input
+            id="judgeSearch"
+            type="text"
+            placeholder="Filter judge name..."
+            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+          <div class="flex text-[11px] text-slate-500 justify-between px-1">
+            <span>Justice</span>
+            <span>Authored / Bench</span>
+          </div>
+        </div>
+        <div id="judgeList" class="overflow-y-auto divide-y divide-slate-100 flex-1"></div>
+      </aside>
+
+      <!-- Right Panel: Judgments Table -->
+      <div class="lg:col-span-8 bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col h-[720px]">
+        <div class="p-4 border-b border-slate-200 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 id="activeHeading" class="font-semibold text-base text-slate-900">All 2026 Judgments</h2>
+              <p id="activeSubheading" class="text-xs text-slate-500">Showing all records</p>
+            </div>
+            <!-- Role Toggle (Relevant when a judge is selected) -->
+            <div id="roleToggleGroup" class="inline-flex rounded-lg border border-slate-300 p-0.5 bg-slate-100 text-xs">
+              <button data-role="authored" class="role-btn px-3 py-1 rounded-md font-medium bg-white text-slate-900 shadow-sm">
+                Authored Only
+              </button>
+              <button data-role="bench" class="role-btn px-3 py-1 rounded-md font-medium text-slate-600">
+                Full Bench
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input
+              id="caseSearch"
+              type="text"
+              placeholder="Search case title, citation, INSC..."
+              class="sm:col-span-2 px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <select
+              id="disposalFilter"
+              class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            >
+              <option value="">All Disposals</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="caseList" class="overflow-y-auto divide-y divide-slate-100 flex-1 p-2"></div>
+
+        <div class="p-3 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600 bg-slate-50 rounded-b-xl">
+          <span id="pageInfo">Page 1</span>
+          <div class="space-x-2">
+            <button id="prevPage" class="px-3 py-1 border border-slate-300 rounded bg-white disabled:opacity-40">Prev</button>
+            <button id="nextPage" class="px-3 py-1 border border-slate-300 rounded bg-white disabled:opacity-40">Next</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let dataset = null;
+    let selectedJudge = null; // judge object or null
+    let roleMode = "authored"; // "authored" | "bench"
+    let currentPage = 1;
+    const PAGE_SIZE = 30;
+
+    async function init() {
+      try {
+        const res = await fetch("./data/judgments_2026.json", { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        dataset = await res.json();
+
+        document.getElementById("lastUpdated").textContent = `Updated: ${dataset.meta.updated_at_utc}`;
+        document.getElementById("kpiTotal").textContent = dataset.meta.total_judgments.toLocaleString();
+        document.getElementById("kpiAuthored").textContent = dataset.meta.total_authored_attributed.toLocaleString();
+        document.getElementById("kpiJudges").textContent = dataset.meta.total_judges.toLocaleString();
+
+        populateDisposals();
+        renderJudges();
+        renderCases();
+      } catch (err) {
+        document.getElementById("caseList").innerHTML = `
+          <div class="p-6 text-sm text-red-600">
+            Could not load <code>./data/judgments_2026.json</code> (${err.message}).
+            Run the GitHub Action or <code>python scripts/fetch_judgments.py</code> first.
+          </div>`;
+      }
+    }
+
+    function populateDisposals() {
+      const counts = {};
+      dataset.judgments.forEach(j => {
+        counts[j.disposal] = (counts[j.disposal] || 0) + 1;
+      });
+      const select = document.getElementById("disposalFilter");
+      Object.entries(counts)
+        .sort((a, b) => b[1] - a[1])
+        .forEach(([label, count]) => {
+          const opt = document.createElement("option");
+          opt.value = label;
+          opt.textContent = `${label} (${count})`;
+          select.appendChild(opt);
+        });
+    }
+
+    function renderJudges() {
+      const q = document.getElementById("judgeSearch").value.trim().toUpperCase();
+      const container = document.getElementById("judgeList");
+      const filtered = dataset.judges.filter(j => j.name.includes(q));
+
+      container.innerHTML = filtered.map(j => {
+        const active = selectedJudge && selectedJudge.name === j.name;
+        return `
+          <button
+            onclick="selectJudge('${j.name.replace(/'/g, "\\'")}')"
+            class="w-full text-left px-4 py-2.5 flex items-center justify-between hover:bg-indigo-50 transition ${active ? "bg-indigo-50 border-l-4 border-indigo-600 font-semibold" : ""}"
+          >
+            <span class="text-xs text-slate-800 truncate pr-2">${j.name}</span>
+            <span class="text-xs font-mono shrink-0">
+              <span class="text-indigo-600 font-semibold">${j.authored_count}</span>
+              <span class="text-slate-400">/ ${j.bench_count}</span>
+            </span>
+          </button>`;
+      }).join("");
+    }
+
+    function selectJudge(name) {
+      selectedJudge = dataset.judges.find(j => j.name === name) || null;
+      currentPage = 1;
+      document.getElementById("resetJudgeBtn").classList.toggle("hidden", !selectedJudge);
+      renderJudges();
+      renderCases();
+    }
+
+    function getFilteredJudgments() {
+      let pool = dataset.judgments;
+
+      if (selectedJudge) {
+        const idSet = new Set(
+          roleMode === "authored" ? selectedJudge.authored_ids : selectedJudge.bench_ids
+        );
+        pool = pool.filter(j => idSet.has(j.id));
+      }
+
+      const q = document.getElementById("caseSearch").value.trim().toLowerCase();
+      const disposal = document.getElementById("disposalFilter").value;
+
+      return pool.filter(j => {
+        if (disposal && j.disposal !== disposal) return false;
+        if (!q) return true;
+        return (
+          j.title.toLowerCase().includes(q) ||
+          j.nc.toLowerCase().includes(q) ||
+          j.citation.toLowerCase().includes(q) ||
+          j.author.toLowerCase().includes(q)
+        );
+      });
+    }
+
+    function renderCases() {
+      const items = getFilteredJudgments();
+      const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+      if (currentPage > totalPages) currentPage = totalPages;
+
+      const start = (currentPage - 1) * PAGE_SIZE;
+      const slice = items.slice(start, start + PAGE_SIZE);
+
+      document.getElementById("activeHeading").textContent = selectedJudge
+        ? `Justice ${selectedJudge.name}`
+        : "All 2026 Judgments";
+      document.getElementById("activeSubheading").textContent = selectedJudge
+        ? `${items.length} ${roleMode === "authored" ? "authored judgments" : "bench appearances"} matching filters`
+        : `${items.length} rulings matching filters`;
+
+      const container = document.getElementById("caseList");
+      if (slice.length === 0) {
+        container.innerHTML = `<div class="p-8 text-center text-sm text-slate-500">No matching judgments found.</div>`;
+      } else {
+        container.innerHTML = slice.map(j => `
+          <div class="p-3.5 hover:bg-slate-50 rounded-lg transition space-y-1.5">
+            <div class="flex items-start justify-between gap-3">
+              <div class="font-medium text-sm text-slate-900 leading-snug">${j.title || "Untitled Order"}</div>
+              ${j.pdf_url ? `<a href="${j.pdf_url}" target="_blank" rel="noopener" class="shrink-0 text-xs font-medium text-indigo-600 hover:text-indigo-800 bg-indigo-50 px-2.5 py-1 rounded">PDF ↗</a>` : ""}
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+              <span class="font-mono bg-slate-100 px-2 py-0.5 rounded">${j.date || "No Date"}</span>
+              ${j.nc ? `<span class="font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">${j.nc}</span>` : ""}
+              <span class="bg-amber-50 text-amber-800 px-2 py-0.5 rounded">${j.disposal}</span>
+            </div>
+            <div class="text-xs text-slate-500">
+              <span class="font-medium text-slate-700">Author:</span> ${j.author || "Not attributed (Order)"}
+              ${j.bench.length ? ` • <span class="font-medium text-slate-700">Bench:</span> ${j.bench.join(", ")}` : ""}
+            </div>
+          </div>
+        `).join("");
+      }
+
+      document.getElementById("pageInfo").textContent = `Page ${currentPage} of ${totalPages} (${items.length} total)`;
+      document.getElementById("prevPage").disabled = currentPage <= 1;
+      document.getElementById("nextPage").disabled = currentPage >= totalPages;
+    }
+
+    // Event Listeners
+    document.getElementById("judgeSearch").addEventListener("input", renderJudges);
+    document.getElementById("caseSearch").addEventListener("input", () => { currentPage = 1; renderCases(); });
+    document.getElementById("disposalFilter").addEventListener("change", () => { currentPage = 1; renderCases(); });
+    document.getElementById("resetJudgeBtn").addEventListener("click", () => selectJudge(null));
+    document.getElementById("prevPage").addEventListener("click", () => { currentPage--; renderCases(); });
+    document.getElementById("nextPage").addEventListener("click", () => { currentPage++; renderCases(); });
+
+    document.querySelectorAll(".role-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        roleMode = btn.dataset.role;
+        currentPage = 1;
+        document.querySelectorAll(".role-btn").forEach(b => {
+          const active = b.dataset.role === roleMode;
+          b.className = `role-btn px-3 py-1 rounded-md font-medium ${active ? "bg-white text-slate-900 shadow-sm" : "text-slate-600"}`;
+        });
+        renderCases();
+      });
+    });
+
+    init();
+  </script>
+</body>
+</html>
