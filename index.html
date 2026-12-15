@@ -3,147 +3,1299 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Supreme Court of India — 2026 Judgments by Judge</title>
+  <title>Supreme Court of India — 2026 Judgments, Judges &amp; Benches Dashboard</title>
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js for Analytics -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen">
-  <header class="bg-slate-900 text-white border-b border-slate-800">
-    <div class="max-w-7xl mx-auto px-4 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-      <div>
-        <h1 class="text-xl font-bold tracking-tight">Supreme Court of India — 2026 Judgment Tracker</h1>
-        <p class="text-xs text-slate-400">Categorized by Authoring Judge &amp; Presiding Bench • Source: AWS Open Data (vanga/indian-supreme-court-judgments)</p>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- Sticky Top Navigation & Global Search Header -->
+  <header class="sticky top-0 z-40 bg-slate-900/95 backdrop-blur text-white border-b border-slate-800 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <!-- Brand & Source Badge -->
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-lg bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-300 font-bold text-sm shrink-0">
+              SCI
+            </div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">
+                  Supreme Court 2026 Judgments
+                </h1>
+                <span id="dataSourceBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-200 border border-indigo-400/30">
+                  Loading...
+                </span>
+              </div>
+              <p id="lastUpdatedText" class="text-[11px] text-slate-400">
+                Synchronizing 2026 metadata &amp; bench records...
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Global Search Bar -->
+        <div class="relative flex-1 max-w-xl">
+          <span class="absolute inset-y-0 left-3 flex items-center text-slate-400 pointer-events-none text-sm">
+            🔍
+          </span>
+          <input
+            id="globalSearchInput"
+            type="search"
+            placeholder="Global search: case title, citation (2026 INSC), judge, bench..."
+            class="w-full pl-9 pr-20 py-2 text-sm bg-slate-800 text-white placeholder-slate-400 border border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
+          />
+          <button
+            id="clearGlobalSearchBtn"
+            type="button"
+            class="hidden absolute inset-y-1.5 right-2 px-2.5 text-xs text-slate-300 hover:text-white bg-slate-700/80 rounded-md transition"
+          >
+            Clear
+          </button>
+        </div>
+
+        <!-- Quick View Switcher / Status -->
+        <div class="hidden xl:flex items-center gap-2 text-xs text-slate-300 shrink-0">
+          <span class="px-2.5 py-1 rounded-md bg-slate-800 border border-slate-700 font-mono">
+            Year: 2026
+          </span>
+        </div>
       </div>
-      <div id="lastUpdated" class="text-xs bg-slate-800 text-slate-300 px-3 py-1.5 rounded-md font-mono">
-        Loading metadata...
-      </div>
+
+      <!-- Primary View Navigation Tabs -->
+      <nav aria-label="Primary Dashboard Views" class="mt-3 pt-2 border-t border-slate-800 flex items-center gap-1.5 overflow-x-auto pb-0.5">
+        <button
+          data-tab="judgments"
+          class="nav-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition flex items-center gap-2 bg-indigo-600 text-white shadow-sm"
+        >
+          <span>⚖️</span>
+          <span>Judgments &amp; Benches</span>
+        </button>
+        <button
+          data-tab="profiles"
+          class="nav-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition flex items-center gap-2 text-slate-300 hover:text-white hover:bg-slate-800"
+        >
+          <span>👨‍⚖️</span>
+          <span>Judge Profiles</span>
+        </button>
+        <button
+          data-tab="benches"
+          class="nav-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition flex items-center gap-2 text-slate-300 hover:text-white hover:bg-slate-800"
+        >
+          <span>🏛️</span>
+          <span>Benches Explorer</span>
+        </button>
+        <button
+          data-tab="analytics"
+          class="nav-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition flex items-center gap-2 text-slate-300 hover:text-white hover:bg-slate-800"
+        >
+          <span>📊</span>
+          <span>Analytics Overview</span>
+        </button>
+      </nav>
     </div>
   </header>
 
-  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
-    <!-- KPI Cards -->
-    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-        <div class="text-xs font-medium text-slate-500 uppercase">Total 2026 Records</div>
-        <div id="kpiTotal" class="text-2xl font-bold mt-1">—</div>
+  <!-- Breadcrumb & Active Filter Pills Bar -->
+  <div class="bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex items-center flex-wrap gap-1.5 text-slate-600">
+        <span class="font-semibold text-slate-800">2026 SC Tracker</span>
+        <span>/</span>
+        <span id="breadcrumbCurrentView" class="font-medium text-indigo-700">Judgments &amp; Benches</span>
+        <span id="breadcrumbContext" class="text-slate-500"></span>
       </div>
-      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-        <div class="text-xs font-medium text-slate-500 uppercase">Authored Judgments Attributed</div>
-        <div id="kpiAuthored" class="text-2xl font-bold text-indigo-600 mt-1">—</div>
-      </div>
-      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-        <div class="text-xs font-medium text-slate-500 uppercase">Judges Indexed</div>
-        <div id="kpiJudges" class="text-2xl font-bold text-emerald-600 mt-1">—</div>
-      </div>
-    </section>
 
-    <!-- Main Split View -->
-    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      <!-- Left Sidebar: Judge List -->
-      <aside class="lg:col-span-4 bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col h-[720px]">
-        <div class="p-4 border-b border-slate-200 space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-sm text-slate-800">Justices (2026)</h2>
-            <button id="resetJudgeBtn" class="text-xs text-indigo-600 hover:underline hidden">Clear Filter</button>
-          </div>
-          <input
-            id="judgeSearch"
-            type="text"
-            placeholder="Filter judge name..."
-            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          />
-          <div class="flex text-[11px] text-slate-500 justify-between px-1">
-            <span>Justice</span>
-            <span>Authored / Bench</span>
-          </div>
-        </div>
-        <div id="judgeList" class="overflow-y-auto divide-y divide-slate-100 flex-1"></div>
-      </aside>
+      <div id="activeFilterPills" class="flex items-center flex-wrap gap-1.5">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
 
-      <!-- Right Panel: Judgments Table -->
-      <div class="lg:col-span-8 bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col h-[720px]">
-        <div class="p-4 border-b border-slate-200 space-y-3">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h2 id="activeHeading" class="font-semibold text-base text-slate-900">All 2026 Judgments</h2>
-              <p id="activeSubheading" class="text-xs text-slate-500">Showing all records</p>
-            </div>
-            <!-- Role Toggle (Relevant when a judge is selected) -->
-            <div id="roleToggleGroup" class="inline-flex rounded-lg border border-slate-300 p-0.5 bg-slate-100 text-xs">
-              <button data-role="authored" class="role-btn px-3 py-1 rounded-md font-medium bg-white text-slate-900 shadow-sm">
-                Authored Only
+  <!-- Top Summary KPI Strip -->
+  <section class="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-5">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total 2026 Rulings</div>
+        <div id="kpiTotalJudgments" class="text-2xl font-bold text-slate-900 mt-1">—</div>
+        <div id="kpiFilteredNote" class="text-[11px] text-slate-500 mt-0.5">Across all 2026 benches</div>
+      </div>
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Authored Judgments</div>
+        <div id="kpiAuthoredCount" class="text-2xl font-bold text-indigo-600 mt-1">—</div>
+        <div id="kpiAuthoredPct" class="text-[11px] text-slate-500 mt-0.5">Attributed to authoring justice</div>
+      </div>
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Active Justices</div>
+        <div id="kpiJudgesCount" class="text-2xl font-bold text-emerald-600 mt-1">—</div>
+        <div class="text-[11px] text-slate-500 mt-0.5">Click any justice to inspect profile</div>
+      </div>
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Distinct Benches</div>
+        <div id="kpiBenchesCount" class="text-2xl font-bold text-amber-600 mt-1">—</div>
+        <div class="text-[11px] text-slate-500 mt-0.5">Division, 3-judge &amp; larger benches</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Content Container -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1">
+
+    <!-- ========================================================= -->
+    <!-- VIEW 1: JUDGMENTS & BENCHES (Master Explorer)             -->
+    <!-- ========================================================= -->
+    <section id="view-judgments" class="view-panel space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left Sidebar: Justice Directory & Quick Filter -->
+        <aside class="lg:col-span-4 bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col lg:h-[740px]">
+          <div class="p-4 border-b border-slate-200 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="font-semibold text-sm text-slate-800">Filter by Justice</h2>
+              <button
+                id="clearSelectedJudgeMainBtn"
+                type="button"
+                class="hidden text-xs font-medium text-indigo-600 hover:text-indigo-800"
+              >
+                Reset Justice
               </button>
-              <button data-role="bench" class="role-btn px-3 py-1 rounded-md font-medium text-slate-600">
-                Full Bench
-              </button>
             </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <input
-              id="caseSearch"
+              id="sidebarJudgeSearch"
               type="text"
-              placeholder="Search case title, citation, INSC..."
-              class="sm:col-span-2 px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              placeholder="Search justice name..."
+              class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
-            <select
-              id="disposalFilter"
-              class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            >
-              <option value="">All Disposals</option>
-            </select>
+            <div class="flex items-center justify-between text-[11px] text-slate-500 px-1">
+              <span>Justice (Click to filter / open profile)</span>
+              <span class="font-medium">Authored / Bench</span>
+            </div>
           </div>
-        </div>
 
-        <div id="caseList" class="overflow-y-auto divide-y divide-slate-100 flex-1 p-2"></div>
+          <div id="sidebarJudgeList" class="overflow-y-auto divide-y divide-slate-100 flex-1 max-h-80 lg:max-h-none">
+            <!-- Populated dynamically -->
+          </div>
+        </aside>
 
-        <div class="p-3 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600 bg-slate-50 rounded-b-xl">
-          <span id="pageInfo">Page 1</span>
-          <div class="space-x-2">
-            <button id="prevPage" class="px-3 py-1 border border-slate-300 rounded bg-white disabled:opacity-40">Prev</button>
-            <button id="nextPage" class="px-3 py-1 border border-slate-300 rounded bg-white disabled:opacity-40">Next</button>
+        <!-- Right Main Panel: Filter Controls + Judgment Feed -->
+        <div class="lg:col-span-8 space-y-4">
+          <!-- Selected Judge Banner (when a judge filter is active) -->
+          <div id="selectedJudgeBanner" class="hidden bg-indigo-50 border border-indigo-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-indigo-700">Active Justice Filter</div>
+              <div id="bannerJudgeName" class="text-base font-bold text-slate-900 mt-0.5"></div>
+              <div id="bannerJudgeStats" class="text-xs text-slate-600 mt-0.5"></div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button
+                id="openJudgeProfileFromBannerBtn"
+                type="button"
+                class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-sm"
+              >
+                Open Full Judge Profile →
+              </button>
+              <button
+                id="dismissJudgeBannerBtn"
+                type="button"
+                class="px-3 py-2 text-xs font-medium rounded-lg bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition"
+              >
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <!-- Filter Bar -->
+          <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 id="judgmentsFeedTitle" class="font-semibold text-base text-slate-900">2026 Supreme Court Judgments</h2>
+                <p id="judgmentsFeedSubtitle" class="text-xs text-slate-500">Browse, filter by bench size, disposal nature, or justice role</p>
+              </div>
+
+              <!-- Authored vs Bench Toggle -->
+              <div class="inline-flex rounded-lg border border-slate-300 p-0.5 bg-slate-100 text-xs shrink-0">
+                <button
+                  type="button"
+                  data-role-mode="all"
+                  class="main-role-btn px-3 py-1.5 rounded-md font-medium bg-white text-slate-900 shadow-sm transition"
+                >
+                  All Matching
+                </button>
+                <button
+                  type="button"
+                  data-role-mode="authored"
+                  class="main-role-btn px-3 py-1.5 rounded-md font-medium text-slate-600 hover:text-slate-900 transition"
+                >
+                  Authored Only
+                </button>
+                <button
+                  type="button"
+                  data-role-mode="bench"
+                  class="main-role-btn px-3 py-1.5 rounded-md font-medium text-slate-600 hover:text-slate-900 transition"
+                >
+                  Bench Member
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <select
+                id="mainBenchSizeFilter"
+                class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                <option value="all">All Bench Sizes</option>
+                <option value="2">2-Judge Division Bench</option>
+                <option value="3">3-Judge Bench</option>
+                <option value="5+">5+ Constitution / Larger Bench</option>
+              </select>
+
+              <select
+                id="mainDisposalFilter"
+                class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                <option value="">All Disposal Natures</option>
+              </select>
+
+              <select
+                id="mainSortSelect"
+                class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                <option value="date_desc">Sort: Newest First</option>
+                <option value="date_asc">Sort: Oldest First</option>
+                <option value="title_asc">Sort: Case Title (A–Z)</option>
+                <option value="bench_desc">Sort: Largest Bench First</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Judgments List Card -->
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col">
+            <div id="judgmentsFeedList" class="divide-y divide-slate-100 p-2 sm:p-3 min-h-[420px]">
+              <!-- Populated dynamically -->
+            </div>
+
+            <!-- Pagination Footer -->
+            <div class="px-4 py-3 border-t border-slate-200 bg-slate-50 rounded-b-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-slate-600">
+              <span id="judgmentsPaginationInfo">Showing 0 results</span>
+              <div class="flex items-center gap-2">
+                <button
+                  id="judgmentsPrevBtn"
+                  type="button"
+                  class="px-3 py-1.5 border border-slate-300 rounded-lg bg-white font-medium hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none transition"
+                >
+                  ← Previous
+                </button>
+                <span id="judgmentsPageBadge" class="px-2 font-mono font-semibold text-slate-800">1 / 1</span>
+                <button
+                  id="judgmentsNextBtn"
+                  type="button"
+                  class="px-3 py-1.5 border border-slate-300 rounded-lg bg-white font-medium hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none transition"
+                >
+                  Next →
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 2: JUDGE PROFILES                                    -->
+    <!-- ========================================================= -->
+    <section id="view-profiles" class="view-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Judge Directory Selector -->
+        <aside class="lg:col-span-4 bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col lg:h-[780px]">
+          <div class="p-4 border-b border-slate-200 space-y-3">
+            <h2 class="font-semibold text-sm text-slate-800">Select a Justice Profile</h2>
+            <input
+              id="profileDirectorySearch"
+              type="text"
+              placeholder="Search justice by name..."
+              class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <div class="flex items-center justify-between text-[11px] text-slate-500">
+              <span>Ordered by Authored Judgments</span>
+              <span>Authored | Bench</span>
+            </div>
+          </div>
+          <div id="profileDirectoryList" class="overflow-y-auto divide-y divide-slate-100 flex-1 max-h-72 lg:max-h-none">
+            <!-- Populated dynamically -->
+          </div>
+        </aside>
+
+        <!-- Detailed Judge Profile Card & Judgment Breakdown -->
+        <div id="judgeProfileDetailContainer" class="lg:col-span-8 space-y-5">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 3: BENCHES EXPLORER                                 -->
+    <!-- ========================================================= -->
+    <section id="view-benches" class="view-panel hidden space-y-6">
+      <!-- Benches Filter Toolbar -->
+      <div class="bg-white p-4 sm:p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Benches Explorer (2026)</h2>
+            <p class="text-xs text-slate-500">
+              Inspect exact presiding benches, bench composition sizes, and cases decided by each bench
+            </p>
+          </div>
+
+          <!-- Bench Size Filter Pills -->
+          <div class="inline-flex flex-wrap rounded-lg border border-slate-300 p-1 bg-slate-100 text-xs gap-1">
+            <button
+              type="button"
+              data-bench-size="all"
+              class="bench-size-btn px-3 py-1.5 rounded-md font-semibold bg-white text-slate-900 shadow-sm transition"
+            >
+              All Benches
+            </button>
+            <button
+              type="button"
+              data-bench-size="2"
+              class="bench-size-btn px-3 py-1.5 rounded-md font-medium text-slate-600 hover:text-slate-900 transition"
+            >
+              2-Judge Division
+            </button>
+            <button
+              type="button"
+              data-bench-size="3"
+              class="bench-size-btn px-3 py-1.5 rounded-md font-medium text-slate-600 hover:text-slate-900 transition"
+            >
+              3-Judge Bench
+            </button>
+            <button
+              type="button"
+              data-bench-size="5+"
+              class="bench-size-btn px-3 py-1.5 rounded-md font-medium text-slate-600 hover:text-slate-900 transition"
+            >
+              5+ Larger Bench
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input
+            id="benchSearchInput"
+            type="text"
+            placeholder="Filter benches by justice name, case title, or citation..."
+            class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+          <select
+            id="benchSortSelect"
+            class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          >
+            <option value="cases_desc">Sort: Most Cases Decided</option>
+            <option value="size_desc">Sort: Largest Bench Size First</option>
+            <option value="size_asc">Sort: Smallest Bench Size First</option>
+            <option value="recent_desc">Sort: Most Recently Active</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Benches Cards Container -->
+      <div id="benchesListContainer" class="space-y-4">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 4: ANALYTICS OVERVIEW (Chart.js)                     -->
+    <!-- ========================================================= -->
+    <section id="view-analytics" class="view-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Top Authored Judgments Chart -->
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Top Justices by Authored Judgments (2026)</h3>
+              <p class="text-xs text-slate-500">Click a bar to jump straight to that justice's profile</p>
+            </div>
+          </div>
+          <div class="h-72 relative">
+            <canvas id="chartTopAuthored"></canvas>
+          </div>
+        </div>
+
+        <!-- Bench Composition Breakdown Chart -->
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <div class="mb-3">
+            <h3 class="text-sm font-bold text-slate-900">Bench Size Distribution</h3>
+            <p class="text-xs text-slate-500">Number of 2026 rulings by presiding bench strength</p>
+          </div>
+          <div class="h-72 relative">
+            <canvas id="chartBenchSizes"></canvas>
+          </div>
+        </div>
+
+        <!-- Disposal Nature Chart -->
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <div class="mb-3">
+            <h3 class="text-sm font-bold text-slate-900">Disposal Outcomes Breakdown</h3>
+            <p class="text-xs text-slate-500">Distribution of case outcomes across 2026 rulings</p>
+          </div>
+          <div class="h-72 relative">
+            <canvas id="chartDisposals"></canvas>
+          </div>
+        </div>
+
+        <!-- Monthly Judgment Timeline Chart -->
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <div class="mb-3">
+            <h3 class="text-sm font-bold text-slate-900">2026 Monthly Judgment Activity</h3>
+            <p class="text-xs text-slate-500">Volume of decisions recorded per month in 2026</p>
+          </div>
+          <div class="h-72 relative">
+            <canvas id="chartMonthly"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
   </main>
 
+  <!-- Slide-Over Quick Profile Drawer (Accessible from any view) -->
+  <div
+    id="judgeDrawerBackdrop"
+    class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-[1px] transition-opacity"
+    aria-hidden="true"
+  ></div>
+  <aside
+    id="judgeDrawer"
+    aria-label="Justice Quick Profile Drawer"
+    class="hidden fixed top-0 right-0 z-50 h-full w-full max-w-lg bg-white shadow-2xl border-l border-slate-200 flex flex-col transform transition-transform duration-200"
+  >
+    <div class="px-5 py-4 border-b border-slate-200 bg-slate-900 text-white flex items-center justify-between">
+      <div>
+        <div class="text-[11px] uppercase tracking-wider text-indigo-300 font-semibold">Quick Justice Drawer</div>
+        <h3 id="drawerJudgeTitle" class="text-base font-bold text-white mt-0.5">Justice Name</h3>
+      </div>
+      <div class="flex items-center gap-2">
+        <button
+          id="drawerExpandToFullTabBtn"
+          type="button"
+          class="px-2.5 py-1 text-xs font-medium rounded-md bg-indigo-600 hover:bg-indigo-500 text-white transition"
+        >
+          Full View ↗
+        </button>
+        <button
+          id="closeDrawerBtn"
+          type="button"
+          aria-label="Close drawer"
+          class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition"
+        >
+          ✕
+        </button>
+      </div>
+    </div>
+    <div id="drawerBody" class="p-5 overflow-y-auto flex-1 space-y-5">
+      <!-- Populated dynamically -->
+    </div>
+  </aside>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500">
+      <div>
+        Supreme Court of India 2026 Judgment Explorer • Metadata source: <span class="font-mono text-slate-700">vanga/indian-supreme-court-judgments</span>
+      </div>
+      <div>
+        Built for interactive inspection of benches, co-justices, and authored rulings.
+      </div>
+    </div>
+  </footer>
+
   <script>
-    let dataset = null;
-    let selectedJudge = null; // judge object or null
-    let roleMode = "authored"; // "authored" | "bench"
-    let currentPage = 1;
-    const PAGE_SIZE = 30;
+    // =========================================================================
+    // 1. FALLBACK SAMPLE DATASET (Used when ./data/judgments_2026.json is absent)
+    // =========================================================================
+    const FALLBACK_DATASET = {
+      meta: {
+        year: 2026,
+        updated_at_utc: "2026-12-15 02:00 UTC (Sample Preview)",
+        total_judgments: 18,
+        total_authored_attributed: 15,
+        total_judges: 9,
+        source_mode: "sample"
+      },
+      judgments: [
+        {
+          id: 101,
+          title: "UNION OF INDIA vs. KERALA INFRASTRUCTURE BOARD & ORS.",
+          date: "2026-11-28",
+          nc: "2026 INSC 942",
+          citation: "2026 (11) SCALE 412",
+          author: "SURYA KANT",
+          bench: ["SURYA KANT", "UJJAL BHUYAN"],
+          disposal: "Allowed",
+          pdf_url: ""
+        },
+        {
+          id: 102,
+          title: "ANANYA SHARMA vs. STATE OF MAHARASHTRA & ANR.",
+          date: "2026-11-19",
+          nc: "2026 INSC 918",
+          citation: "2026 (11) SCR 205",
+          author: "B V NAGARATHNA",
+          bench: ["B V NAGARATHNA", "NONGMEIKAPAM KOTISWAR SINGH"],
+          disposal: "Dismissed",
+          pdf_url: ""
+        },
+        {
+          id: 103,
+          title: "RE: ARTICLE 32 & DIGITAL PRIVACY SAFEGUARDS IN PUBLIC PORTALS",
+          date: "2026-11-10",
+          nc: "2026 INSC 889",
+          citation: "2026 (11) SCALE 119",
+          author: "J B PARDIWALA",
+          bench: ["J B PARDIWALA", "R MAHADEVAN"],
+          disposal: "Disposed off",
+          pdf_url: ""
+        },
+        {
+          id: 104,
+          title: "M/S WESTERN COAST LOGISTICS PVT. LTD. vs. COMMISSIONER OF CUSTOMS",
+          date: "2026-10-29",
+          nc: "2026 INSC 854",
+          citation: "2026 (10) SCR 788",
+          author: "B V NAGARATHNA",
+          bench: ["B V NAGARATHNA", "SURYA KANT", "K V VISWANATHAN"],
+          disposal: "Allowed",
+          pdf_url: ""
+        },
+        {
+          id: 105,
+          title: "RAGHAVENDRA RAO vs. KARNATAKA STATE ELECTION COMMISSION",
+          date: "2026-10-16",
+          nc: "2026 INSC 812",
+          citation: "2026 (10) SCALE 504",
+          author: "SURYA KANT",
+          bench: ["SURYA KANT", "DIPANKAR DATTA", "UJJAL BHUYAN"],
+          disposal: "Dismissed",
+          pdf_url: ""
+        },
+        {
+          id: 106,
+          title: "IN RE: CONSTITUTIONAL VALIDITY OF SPECIAL TRIBUNAL TRANSFERS",
+          date: "2026-09-24",
+          nc: "2026 INSC 760",
+          citation: "2026 (9) SCR 910",
+          author: "SURYA KANT",
+          bench: ["SURYA KANT", "B V NAGARATHNA", "J B PARDIWALA", "DIPANKAR DATTA", "K V VISWANATHAN"],
+          disposal: "Disposed off",
+          pdf_url: ""
+        },
+        {
+          id: 107,
+          title: "MEENAKSHI DEVI vs. CENTRAL BOARD OF DIRECT TAXES",
+          date: "2026-09-12",
+          nc: "2026 INSC 725",
+          citation: "2026 (9) SCALE 331",
+          author: "J B PARDIWALA",
+          bench: ["J B PARDIWALA", "R MAHADEVAN"],
+          disposal: "Allowed in part",
+          pdf_url: ""
+        },
+        {
+          id: 108,
+          title: "ARJUN SINGH vs. STATE OF PUNJAB & ORS.",
+          date: "2026-08-27",
+          nc: "2026 INSC 681",
+          citation: "2026 (8) SCR 642",
+          author: "DIPANKAR DATTA",
+          bench: ["DIPANKAR DATTA", "K V VISWANATHAN"],
+          disposal: "Dismissed",
+          pdf_url: ""
+        },
+        {
+          id: 109,
+          title: "SOUTHERN POWER GRID CORP. vs. TAMIL NADU REGULATORY COMMISSION",
+          date: "2026-08-14",
+          nc: "2026 INSC 640",
+          citation: "2026 (8) SCALE 215",
+          author: "K V VISWANATHAN",
+          bench: ["B V NAGARATHNA", "K V VISWANATHAN"],
+          disposal: "Allowed",
+          pdf_url: ""
+        },
+        {
+          id: 110,
+          title: "FARHAN AHMED vs. STATE OF UTTAR PRADESH",
+          date: "2026-07-30",
+          nc: "2026 INSC 598",
+          citation: "2026 (7) SCR 501",
+          author: "UJJAL BHUYAN",
+          bench: ["SURYA KANT", "UJJAL BHUYAN"],
+          disposal: "Allowed",
+          pdf_url: ""
+        },
+        {
+          id: 111,
+          title: "DEEPAK VERMA vs. DELHI DEVELOPMENT AUTHORITY",
+          date: "2026-07-15",
+          nc: "2026 INSC 552",
+          citation: "2026 (7) SCALE 188",
+          author: "",
+          bench: ["DIPANKAR DATTA", "NONGMEIKAPAM KOTISWAR SINGH"],
+          disposal: "Disposed off",
+          pdf_url: ""
+        },
+        {
+          id: 112,
+          title: "COCHIN MARITIME ENTERPRISES vs. BOARD OF TRUSTEES",
+          date: "2026-06-22",
+          nc: "2026 INSC 490",
+          citation: "2026 (6) SCR 812",
+          author: "R MAHADEVAN",
+          bench: ["J B PARDIWALA", "R MAHADEVAN"],
+          disposal: "Dismissed",
+          pdf_url: ""
+        },
+        {
+          id: 113,
+          title: "PRIYA NAIR vs. UNION OF INDIA & ORS.",
+          date: "2026-05-18",
+          nc: "2026 INSC 415",
+          citation: "2026 (5) SCALE 602",
+          author: "B V NAGARATHNA",
+          bench: ["B V NAGARATHNA", "R MAHADEVAN"],
+          disposal: "Allowed",
+          pdf_url: ""
+        },
+        {
+          id: 114,
+          title: "MANISH TIWARI vs. STATE OF MADHYA PRADESH",
+          date: "2026-04-21",
+          nc: "2026 INSC 348",
+          citation: "2026 (4) SCR 319",
+          author: "",
+          bench: ["SURYA KANT", "DIPANKAR DATTA"],
+          disposal: "Dismissed",
+          pdf_url: ""
+        },
+        {
+          id: 115,
+          title: "HIMALAYAN ECOLOGY FORUM vs. UNION OF INDIA",
+          date: "2026-03-17",
+          nc: "2026 INSC 271",
+          citation: "2026 (3) SCALE 445",
+          author: "UJJAL BHUYAN",
+          bench: ["B V NAGARATHNA", "UJJAL BHUYAN", "NONGMEIKAPAM KOTISWAR SINGH"],
+          disposal: "Disposed off",
+          pdf_url: ""
+        },
+        {
+          id: 116,
+          title: "BHARAT TELECOM INFRASTRUCTURE vs. TRAI",
+          date: "2026-02-25",
+          nc: "2026 INSC 198",
+          citation: "2026 (2) SCR 704",
+          author: "K V VISWANATHAN",
+          bench: ["SURYA KANT", "K V VISWANATHAN"],
+          disposal: "Allowed in part",
+          pdf_url: ""
+        },
+        {
+          id: 117,
+          title: "KAVITA JOSHI vs. STATE OF RAJASTHAN",
+          date: "2026-02-09",
+          nc: "2026 INSC 132",
+          citation: "2026 (2) SCALE 104",
+          author: "",
+          bench: ["J B PARDIWALA", "DIPANKAR DATTA"],
+          disposal: "Dismissed",
+          pdf_url: ""
+        },
+        {
+          id: 118,
+          title: "IN RE: UNIFORM STANDARDS FOR APPELLATE BAIL HEARINGS",
+          date: "2026-01-22",
+          nc: "2026 INSC 64",
+          citation: "2026 (1) SCR 410",
+          author: "NONGMEIKAPAM KOTISWAR SINGH",
+          bench: ["SURYA KANT", "NONGMEIKAPAM KOTISWAR SINGH"],
+          disposal: "Disposed off",
+          pdf_url: ""
+        }
+      ]
+    };
 
-    async function init() {
+    // =========================================================================
+    // 2. APPLICATION STATE & DERIVED INDEXES
+    // =========================================================================
+    const state = {
+      activeTab: "judgments", // 'judgments' | 'profiles' | 'benches' | 'analytics'
+      globalSearch: "",
+      selectedJudge: null, // canonical judge string or null
+      profileSelectedJudge: null, // canonical judge string for Judge Profiles tab
+      profileRoleMode: "authored", // 'authored' | 'bench'
+      profileDisposalFilter: "",
+      mainRoleMode: "all", // 'all' | 'authored' | 'bench'
+      mainBenchSizeFilter: "all", // 'all' | '2' | '3' | '5+'
+      mainDisposalFilter: "",
+      mainSort: "date_desc",
+      judgmentsPage: 1,
+      judgmentsPageSize: 15,
+      benchSizeFilter: "all", // 'all' | '2' | '3' | '5+'
+      benchSearch: "",
+      benchSort: "cases_desc",
+      expandedBenchKeys: new Set()
+    };
+
+    // Derived indexes populated once dataset is loaded
+    let rawData = null;
+    let judgmentsList = [];
+    let judgmentById = new Map();
+    let judgesIndex = new Map(); // judgeName -> { name, authoredIds, benchIds, coJustices: Map<name, count>, disposals: Map<disp, count>, months: Map<ym, count> }
+    let sortedJudgesList = [];
+    let benchesList = []; // { key, members, size, sizeBucket, judgmentIds, latestDate }
+    const charts = {};
+
+    // =========================================================================
+    // 3. DATA LOADING & INDEX BUILDER
+    // =========================================================================
+    function cleanJudgeName(name) {
+      if (!name || typeof name !== "string") return "";
+      return name
+        .toUpperCase()
+        .replace(/\b(HON'BLE|MR\.|MRS\.|MS\.|DR\.|JUSTICE|THE CHIEF JUSTICE|CJI|JJ?\.?)\b/g, "")
+        .replace(/[^A-Z\s]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function normalizeDataset(payload) {
+      const sourceJudgments = Array.isArray(payload.judgments) ? payload.judgments : [];
+      const normalizedJudgments = sourceJudgments.map((item, idx) => {
+        const author = cleanJudgeName(item.author || "");
+        let bench = Array.isArray(item.bench)
+          ? item.bench.map(cleanJudgeName).filter(Boolean)
+          : [];
+
+        // Deduplicate bench while preserving order
+        const seenBench = new Set();
+        bench = bench.filter((j) => {
+          if (seenBench.has(j)) return false;
+          seenBench.add(j);
+          return true;
+        });
+
+        if (author && !bench.includes(author)) {
+          bench.push(author);
+        }
+
+        const disposal = (item.disposal || "Not Specified").trim() || "Not Specified";
+        const dateStr = (item.date || "").trim();
+
+        return {
+          id: item.id !== undefined ? item.id : idx + 1,
+          title: (item.title || "Untitled Judgment").trim(),
+          date: dateStr,
+          nc: (item.nc || "").trim(),
+          citation: (item.citation || "").trim(),
+          author,
+          bench,
+          benchSize: bench.length,
+          disposal,
+          pdf_url: (item.pdf_url || "").trim()
+        };
+      });
+
+      // Build judge index & co-justice graph
+      judgesIndex = new Map();
+      judgmentById = new Map();
+
+      function ensureJudgeEntry(name) {
+        if (!judgesIndex.has(name)) {
+          judgesIndex.set(name, {
+            name,
+            authoredIds: [],
+            benchIds: [],
+            coJustices: new Map(),
+            disposals: new Map(),
+            months: new Map()
+          });
+        }
+        return judgesIndex.get(name);
+      }
+
+      // Build exact bench compositions map
+      const benchMap = new Map();
+
+      normalizedJudgments.forEach((j) => {
+        judgmentById.set(j.id, j);
+
+        const monthKey = /^\d{4}-\d{2}/.test(j.date) ? j.date.slice(0, 7) : "Unknown";
+
+        if (j.author) {
+          const aEntry = ensureJudgeEntry(j.author);
+          aEntry.authoredIds.push(j.id);
+        }
+
+        j.bench.forEach((member) => {
+          const mEntry = ensureJudgeEntry(member);
+          mEntry.benchIds.push(j.id);
+          mEntry.disposals.set(j.disposal, (mEntry.disposals.get(j.disposal) || 0) + 1);
+          mEntry.months.set(monthKey, (mEntry.months.get(monthKey) || 0) + 1);
+
+          j.bench.forEach((partner) => {
+            if (partner !== member) {
+              mEntry.coJustices.set(partner, (mEntry.coJustices.get(partner) || 0) + 1);
+            }
+          });
+        });
+
+        if (j.bench.length > 0) {
+          // Canonical bench key sorted alphabetically for grouping identical benches
+          const sortedMembers = [...j.bench].sort();
+          const benchKey = sortedMembers.join(" | ");
+          if (!benchMap.has(benchKey)) {
+            benchMap.set(benchKey, {
+              key: benchKey,
+              displayMembers: [...j.bench],
+              sortedMembers,
+              size: j.bench.length,
+              sizeBucket: j.bench.length >= 5 ? "5+" : String(j.bench.length),
+              judgmentIds: [],
+              latestDate: j.date || ""
+            });
+          }
+          const bEntry = benchMap.get(benchKey);
+          bEntry.judgmentIds.push(j.id);
+          if ((j.date || "") > bEntry.latestDate) {
+            bEntry.latestDate = j.date || "";
+          }
+        }
+      });
+
+      judgmentsList = normalizedJudgments;
+      sortedJudgesList = Array.from(judgesIndex.values()).sort((a, b) => {
+        if (b.authoredIds.length !== a.authoredIds.length) {
+          return b.authoredIds.length - a.authoredIds.length;
+        }
+        if (b.benchIds.length !== a.benchIds.length) {
+          return b.benchIds.length - a.benchIds.length;
+        }
+        return a.name.localeCompare(b.name);
+      });
+
+      benchesList = Array.from(benchMap.values()).sort((a, b) => {
+        if (b.judgmentIds.length !== a.judgmentIds.length) {
+          return b.judgmentIds.length - a.judgmentIds.length;
+        }
+        return b.size - a.size;
+      });
+
+      if (!state.profileSelectedJudge && sortedJudgesList.length > 0) {
+        state.profileSelectedJudge = sortedJudgesList[0].name;
+      }
+
+      rawData = {
+        meta: {
+          ...(payload.meta || {}),
+          year: (payload.meta && payload.meta.year) || 2026,
+          updated_at_utc: (payload.meta && payload.meta.updated_at_utc) || "2026",
+          total_judgments: judgmentsList.length,
+          total_authored_attributed: judgmentsList.filter((j) => Boolean(j.author)).length,
+          total_judges: sortedJudgesList.length,
+          total_benches: benchesList.length,
+          source_mode: (payload.meta && payload.meta.source_mode) || "live"
+        }
+      };
+    }
+
+    async function loadData() {
       try {
-        const res = await fetch("./data/judgments_2026.json", { cache: "no-store" });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        dataset = await res.json();
-
-        document.getElementById("lastUpdated").textContent = `Updated: ${dataset.meta.updated_at_utc}`;
-        document.getElementById("kpiTotal").textContent = dataset.meta.total_judgments.toLocaleString();
-        document.getElementById("kpiAuthored").textContent = dataset.meta.total_authored_attributed.toLocaleString();
-        document.getElementById("kpiJudges").textContent = dataset.meta.total_judges.toLocaleString();
-
-        populateDisposals();
-        renderJudges();
-        renderCases();
+        const response = await fetch("./data/judgments_2026.json", { cache: "no-store" });
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        const json = await response.json();
+        if (!json || !Array.isArray(json.judgments)) {
+          throw new Error("Invalid JSON structure");
+        }
+        json.meta = { ...(json.meta || {}), source_mode: "live" };
+        normalizeDataset(json);
       } catch (err) {
-        document.getElementById("caseList").innerHTML = `
-          <div class="p-6 text-sm text-red-600">
-            Could not load <code>./data/judgments_2026.json</code> (${err.message}).
-            Run the GitHub Action or <code>python scripts/fetch_judgments.py</code> first.
-          </div>`;
+        console.warn("Falling back to sample 2026 dataset:", err.message);
+        normalizeDataset(FALLBACK_DATASET);
       }
     }
 
-    function populateDisposals() {
-      const counts = {};
-      dataset.judgments.forEach(j => {
-        counts[j.disposal] = (counts[j.disposal] || 0) + 1;
+    // =========================================================================
+    // 4. FILTERING, SORTING & HELPERS
+    // =========================================================================
+    function matchesGlobalSearch(judgment, query) {
+      if (!query) return true;
+      const q = query.toLowerCase();
+      return (
+        judgment.title.toLowerCase().includes(q) ||
+        judgment.nc.toLowerCase().includes(q) ||
+        judgment.citation.toLowerCase().includes(q) ||
+        judgment.author.toLowerCase().includes(q) ||
+        judgment.disposal.toLowerCase().includes(q) ||
+        judgment.date.toLowerCase().includes(q) ||
+        judgment.bench.some((b) => b.toLowerCase().includes(q))
+      );
+    }
+
+    function matchesBenchSize(size, filterVal) {
+      if (!filterVal || filterVal === "all") return true;
+      if (filterVal === "5+") return size >= 5;
+      return size === Number(filterVal);
+    }
+
+    function getFilteredMainJudgments() {
+      let list = judgmentsList.filter((j) => {
+        if (!matchesGlobalSearch(j, state.globalSearch)) return false;
+        if (!matchesBenchSize(j.benchSize, state.mainBenchSizeFilter)) return false;
+        if (state.mainDisposalFilter && j.disposal !== state.mainDisposalFilter) return false;
+
+        if (state.selectedJudge) {
+          const jName = state.selectedJudge;
+          if (state.mainRoleMode === "authored") {
+            return j.author === jName;
+          }
+          if (state.mainRoleMode === "bench") {
+            return j.bench.includes(jName);
+          }
+          return j.author === jName || j.bench.includes(jName);
+        } else {
+          if (state.mainRoleMode === "authored") {
+            return Boolean(j.author);
+          }
+        }
+        return true;
       });
-      const select = document.getElementById("disposalFilter");
-      Object.entries(counts)
+
+      list = [...list].sort((a, b) => {
+        switch (state.mainSort) {
+          case "date_asc":
+            return a.date.localeCompare(b.date);
+          case "title_asc":
+            return a.title.localeCompare(b.title);
+          case "bench_desc":
+            return b.benchSize - a.benchSize || b.date.localeCompare(a.date);
+          case "date_desc":
+          default:
+            return b.date.localeCompare(a.date);
+        }
+      });
+
+      return list;
+    }
+
+    function getFilteredBenches() {
+      const q = state.benchSearch.trim().toLowerCase();
+      const gq = state.globalSearch.trim().toLowerCase();
+
+      let list = benchesList.filter((b) => {
+        if (!matchesBenchSize(b.size, state.benchSizeFilter)) return false;
+
+        const cases = b.judgmentIds.map((id) => judgmentById.get(id)).filter(Boolean);
+        if (gq) {
+          const matchesGlobal =
+            b.sortedMembers.some((m) => m.toLowerCase().includes(gq)) ||
+            cases.some((c) => matchesGlobalSearch(c, gq));
+          if (!matchesGlobal) return false;
+        }
+
+        if (q) {
+          const matchesLocal =
+            b.sortedMembers.some((m) => m.toLowerCase().includes(q)) ||
+            cases.some(
+              (c) =>
+                c.title.toLowerCase().includes(q) ||
+                c.nc.toLowerCase().includes(q) ||
+                c.citation.toLowerCase().includes(q)
+            );
+          if (!matchesLocal) return false;
+        }
+
+        return true;
+      });
+
+      list = [...list].sort((a, b) => {
+        switch (state.benchSort) {
+          case "size_desc":
+            return b.size - a.size || b.judgmentIds.length - a.judgmentIds.length;
+          case "size_asc":
+            return a.size - b.size || b.judgmentIds.length - a.judgmentIds.length;
+          case "recent_desc":
+            return b.latestDate.localeCompare(a.latestDate);
+          case "cases_desc":
+          default:
+            return b.judgmentIds.length - a.judgmentIds.length || b.size - a.size;
+        }
+      });
+
+      return list;
+    }
+
+    function benchCategoryLabel(size) {
+      if (size >= 5) return `${size}-Judge Constitution / Larger Bench`;
+      if (size === 3) return "3-Judge Bench";
+      if (size === 2) return "2-Judge Division Bench";
+      return `${size}-Judge Bench`;
+    }
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function escapeJsAttr(str) {
+      return String(str || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    }
+
+    // =========================================================================
+    // 5. NAVIGATION, BREADCRUMBS, KPIS & FILTER PILLS
+    // =========================================================================
+    const TAB_META = {
+      judgments: { label: "Judgments & Benches", panelId: "view-judgments" },
+      profiles: { label: "Judge Profiles", panelId: "view-profiles" },
+      benches: { label: "Benches Explorer", panelId: "view-benches" },
+      analytics: { label: "Analytics Overview", panelId: "view-analytics" }
+    };
+
+    function switchTab(tabKey) {
+      if (!TAB_META[tabKey]) return;
+      state.activeTab = tabKey;
+
+      document.querySelectorAll(".nav-tab").forEach((btn) => {
+        const isCurrent = btn.dataset.tab === tabKey;
+        btn.className = isCurrent
+          ? "nav-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition flex items-center gap-2 bg-indigo-600 text-white shadow-sm"
+          : "nav-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition flex items-center gap-2 text-slate-300 hover:text-white hover:bg-slate-800";
+      });
+
+      document.querySelectorAll(".view-panel").forEach((panel) => {
+        panel.classList.toggle("hidden", panel.id !== TAB_META[tabKey].panelId);
+      });
+
+      renderBreadcrumbAndPills();
+
+      if (tabKey === "profiles") {
+        renderProfilesView();
+      } else if (tabKey === "benches") {
+        renderBenchesView();
+      } else if (tabKey === "analytics") {
+        renderAnalyticsCharts();
+      } else {
+        renderMainJudgmentsView();
+      }
+    }
+
+    function renderHeaderAndKpis(filteredCount) {
+      const badge = document.getElementById("dataSourceBadge");
+      const updatedEl = document.getElementById("lastUpdatedText");
+
+      if (rawData.meta.source_mode === "sample") {
+        badge.textContent = "Offline / Sample Preview";
+        badge.className = "text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30";
+      } else {
+        badge.textContent = "Live Repository JSON";
+        badge.className = "text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/30";
+      }
+
+      updatedEl.textContent = `Updated: ${rawData.meta.updated_at_utc} • Dataset Year: ${rawData.meta.year}`;
+
+      document.getElementById("kpiTotalJudgments").textContent = rawData.meta.total_judgments.toLocaleString();
+      document.getElementById("kpiAuthoredCount").textContent = rawData.meta.total_authored_attributed.toLocaleString();
+      document.getElementById("kpiJudgesCount").textContent = rawData.meta.total_judges.toLocaleString();
+      document.getElementById("kpiBenchesCount").textContent = rawData.meta.total_benches.toLocaleString();
+
+      const pct = rawData.meta.total_judgments
+        ? Math.round((rawData.meta.total_authored_attributed / rawData.meta.total_judgments) * 100)
+        : 0;
+      document.getElementById("kpiAuthoredPct").textContent = `${pct}% of total 2026 rulings`;
+
+      const noteEl = document.getElementById("kpiFilteredNote");
+      if (typeof filteredCount === "number" && filteredCount !== rawData.meta.total_judgments) {
+        noteEl.textContent = `${filteredCount.toLocaleString()} matching active filters`;
+      } else {
+        noteEl.textContent = "Across all 2026 benches";
+      }
+    }
+
+    function renderBreadcrumbAndPills() {
+      const meta = TAB_META[state.activeTab];
+      document.getElementById("breadcrumbCurrentView").textContent = meta.label;
+
+      let ctx = "";
+      if (state.activeTab === "profiles" && state.profileSelectedJudge) {
+        ctx = ` / Justice ${state.profileSelectedJudge}`;
+      } else if (state.activeTab === "judgments" && state.selectedJudge) {
+        ctx = ` / Justice ${state.selectedJudge}`;
+      }
+      document.getElementById("breadcrumbContext").textContent = ctx;
+
+      const pills = [];
+      if (state.globalSearch.trim()) {
+        pills.push({
+          label: `Search: "${state.globalSearch.trim()}"`,
+          onClear: () => {
+            state.globalSearch = "";
+            document.getElementById("globalSearchInput").value = "";
+            document.getElementById("clearGlobalSearchBtn").classList.add("hidden");
+            refreshCurrentView();
+          }
+        });
+      }
+      if (state.selectedJudge && state.activeTab === "judgments") {
+        pills.push({
+          label: `Justice: ${state.selectedJudge}`,
+          onClear: () => selectMainJudgeFilter(null)
+        });
+      }
+      if (state.activeTab === "judgments" && state.mainBenchSizeFilter !== "all") {
+        pills.push({
+          label: `Bench Size: ${state.mainBenchSizeFilter}`,
+          onClear: () => {
+            state.mainBenchSizeFilter = "all";
+            document.getElementById("mainBenchSizeFilter").value = "all";
+            state.judgmentsPage = 1;
+            renderMainJudgmentsView();
+          }
+        });
+      }
+      if (state.activeTab === "judgments" && state.mainDisposalFilter) {
+        pills.push({
+          label: `Disposal: ${state.mainDisposalFilter}`,
+          onClear: () => {
+            state.mainDisposalFilter = "";
+            document.getElementById("mainDisposalFilter").value = "";
+            state.judgmentsPage = 1;
+            renderMainJudgmentsView();
+          }
+        });
+      }
+      if (state.activeTab === "judgments" && state.mainRoleMode !== "all") {
+        pills.push({
+          label: `Role: ${state.mainRoleMode === "authored" ? "Authored Only" : "Bench Member"}`,
+          onClear: () => setMainRoleMode("all")
+        });
+      }
+      if (state.activeTab === "benches" && state.benchSizeFilter !== "all") {
+        pills.push({
+          label: `Bench Strength: ${state.benchSizeFilter}`,
+          onClear: () => setBenchSizeFilter("all")
+        });
+      }
+      if (state.activeTab === "benches" && state.benchSearch.trim()) {
+        pills.push({
+          label: `Bench Filter: "${state.benchSearch.trim()}"`,
+          onClear: () => {
+            state.benchSearch = "";
+            document.getElementById("benchSearchInput").value = "";
+            renderBenchesView();
+          }
+        });
+      }
+
+      const container = document.getElementById("activeFilterPills");
+      if (pills.length === 0) {
+        container.innerHTML = `<span class="text-slate-400 italic">No active filters</span>`;
+        return;
+      }
+
+      container.innerHTML =
+        pills
+          .map(
+            (p, i) => `
+          <button
+            type="button"
+            data-pill-idx="${i}"
+            class="filter-pill inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200 hover:bg-indigo-100 font-medium transition"
+            title="Click to remove filter"
+          >
+            <span>${escapeHtml(p.label)}</span>
+            <span class="text-indigo-500 font-bold">×</span>
+          </button>`
+          )
+          .join("") +
+        `<button
+          type="button"
+          id="clearAllFiltersPillBtn"
+          class="ml-1 px-2 py-1 text-slate-600 hover:text-slate-900 underline font-medium"
+        >
+          Clear All
+        </button>`;
+
+      container.querySelectorAll(".filter-pill").forEach((el) => {
+        el.addEventListener("click", () => {
+          const idx = Number(el.dataset.pillIdx);
+          if (pills[idx] && typeof pills[idx].onClear === "function") {
+            pills[idx].onClear();
+          }
+        });
+      });
+
+      const clearAllBtn = document.getElementById("clearAllFiltersPillBtn");
+      if (clearAllBtn) {
+        clearAllBtn.addEventListener("click", () => {
+          pills.forEach((p) => p.onClear && p.onClear());
+        });
+      }
+    }
+
+    function refreshCurrentView() {
+      renderBreadcrumbAndPills();
+      if (state.activeTab === "judgments") renderMainJudgmentsView();
+      else if (state.activeTab === "profiles") renderProfilesView();
+      else if (state.activeTab === "benches") renderBenchesView();
+      else if (state.activeTab === "analytics") renderAnalyticsCharts();
+    }
+
+    // =========================================================================
+    // 6. VIEW 1: JUDGMENTS & BENCHES RENDERER
+    // =========================================================================
+    function populateMainFilterDropdowns() {
+      const disposalCounts = new Map();
+      judgmentsList.forEach((j) => {
+        disposalCounts.set(j.disposal, (disposalCounts.get(j.disposal) || 0) + 1);
+      });
+
+      const select = document.getElementById("mainDisposalFilter");
+      const currentVal = select.value;
+      select.innerHTML = `<option value="">All Disposal Natures</option>`;
+      Array.from(disposalCounts.entries())
         .sort((a, b) => b[1] - a[1])
         .forEach(([label, count]) => {
           const opt = document.createElement("option");
@@ -151,126 +1303,907 @@
           opt.textContent = `${label} (${count})`;
           select.appendChild(opt);
         });
+      select.value = currentVal;
     }
 
-    function renderJudges() {
-      const q = document.getElementById("judgeSearch").value.trim().toUpperCase();
-      const container = document.getElementById("judgeList");
-      const filtered = dataset.judges.filter(j => j.name.includes(q));
+    function renderSidebarJudges() {
+      const q = document.getElementById("sidebarJudgeSearch").value.trim().toUpperCase();
+      const container = document.getElementById("sidebarJudgeList");
 
-      container.innerHTML = filtered.map(j => {
-        const active = selectedJudge && selectedJudge.name === j.name;
-        return `
-          <button
-            onclick="selectJudge('${j.name.replace(/'/g, "\\'")}')"
-            class="w-full text-left px-4 py-2.5 flex items-center justify-between hover:bg-indigo-50 transition ${active ? "bg-indigo-50 border-l-4 border-indigo-600 font-semibold" : ""}"
-          >
-            <span class="text-xs text-slate-800 truncate pr-2">${j.name}</span>
-            <span class="text-xs font-mono shrink-0">
-              <span class="text-indigo-600 font-semibold">${j.authored_count}</span>
-              <span class="text-slate-400">/ ${j.bench_count}</span>
-            </span>
-          </button>`;
-      }).join("");
-    }
-
-    function selectJudge(name) {
-      selectedJudge = dataset.judges.find(j => j.name === name) || null;
-      currentPage = 1;
-      document.getElementById("resetJudgeBtn").classList.toggle("hidden", !selectedJudge);
-      renderJudges();
-      renderCases();
-    }
-
-    function getFilteredJudgments() {
-      let pool = dataset.judgments;
-
-      if (selectedJudge) {
-        const idSet = new Set(
-          roleMode === "authored" ? selectedJudge.authored_ids : selectedJudge.bench_ids
-        );
-        pool = pool.filter(j => idSet.has(j.id));
+      const filtered = sortedJudgesList.filter((j) => !q || j.name.includes(q));
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="p-6 text-xs text-slate-500 text-center">No justices match "${escapeHtml(q)}".</div>`;
+        return;
       }
 
-      const q = document.getElementById("caseSearch").value.trim().toLowerCase();
-      const disposal = document.getElementById("disposalFilter").value;
-
-      return pool.filter(j => {
-        if (disposal && j.disposal !== disposal) return false;
-        if (!q) return true;
-        return (
-          j.title.toLowerCase().includes(q) ||
-          j.nc.toLowerCase().includes(q) ||
-          j.citation.toLowerCase().includes(q) ||
-          j.author.toLowerCase().includes(q)
-        );
-      });
+      container.innerHTML = filtered
+        .map((j) => {
+          const isSelected = state.selectedJudge === j.name;
+          return `
+            <div class="px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-indigo-50/70 transition ${
+              isSelected ? "bg-indigo-50 border-l-4 border-indigo-600" : ""
+            }">
+              <button
+                type="button"
+                onclick="selectMainJudgeFilter('${escapeJsAttr(j.name)}')"
+                class="text-left flex-1 min-w-0"
+                title="Filter judgments by Justice ${escapeHtml(j.name)}"
+              >
+                <div class="text-xs font-semibold text-slate-800 truncate ${isSelected ? "text-indigo-900" : ""}">
+                  ${escapeHtml(j.name)}
+                </div>
+              </button>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-xs font-mono">
+                  <span class="text-indigo-600 font-bold">${j.authoredIds.length}</span>
+                  <span class="text-slate-400">/ ${j.benchIds.length}</span>
+                </span>
+                <button
+                  type="button"
+                  onclick="openJudgeDrawer('${escapeJsAttr(j.name)}')"
+                  title="Open quick profile drawer for ${escapeHtml(j.name)}"
+                  class="text-[11px] px-2 py-0.5 rounded bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-800 font-medium transition"
+                >
+                  Profile
+                </button>
+              </div>
+            </div>`;
+        })
+        .join("");
     }
 
-    function renderCases() {
-      const items = getFilteredJudgments();
-      const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
-      if (currentPage > totalPages) currentPage = totalPages;
+    function selectMainJudgeFilter(judgeName) {
+      state.selectedJudge = judgeName || null;
+      state.judgmentsPage = 1;
+      document.getElementById("clearSelectedJudgeMainBtn").classList.toggle("hidden", !state.selectedJudge);
+      renderSidebarJudges();
+      renderMainJudgmentsView();
+      renderBreadcrumbAndPills();
+    }
 
-      const start = (currentPage - 1) * PAGE_SIZE;
-      const slice = items.slice(start, start + PAGE_SIZE);
+    function setMainRoleMode(mode) {
+      state.mainRoleMode = mode;
+      state.judgmentsPage = 1;
+      document.querySelectorAll(".main-role-btn").forEach((btn) => {
+        const active = btn.dataset.roleMode === mode;
+        btn.className = active
+          ? "main-role-btn px-3 py-1.5 rounded-md font-medium bg-white text-slate-900 shadow-sm transition"
+          : "main-role-btn px-3 py-1.5 rounded-md font-medium text-slate-600 hover:text-slate-900 transition";
+      });
+      renderMainJudgmentsView();
+      renderBreadcrumbAndPills();
+    }
 
-      document.getElementById("activeHeading").textContent = selectedJudge
-        ? `Justice ${selectedJudge.name}`
-        : "All 2026 Judgments";
-      document.getElementById("activeSubheading").textContent = selectedJudge
-        ? `${items.length} ${roleMode === "authored" ? "authored judgments" : "bench appearances"} matching filters`
-        : `${items.length} rulings matching filters`;
+    function renderJudgmentCard(j) {
+      const benchChips = j.bench
+        .map((member) => {
+          const isAuthor = j.author === member;
+          return `
+            <button
+              type="button"
+              onclick="openJudgeDrawer('${escapeJsAttr(member)}')"
+              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium transition ${
+                isAuthor
+                  ? "bg-indigo-100 text-indigo-900 border border-indigo-300 hover:bg-indigo-200"
+                  : "bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200"
+              }"
+              title="Inspect Justice ${escapeHtml(member)}"
+            >
+              <span>${escapeHtml(member)}</span>
+              ${isAuthor ? `<span class="text-[9px] uppercase font-bold bg-indigo-600 text-white px-1 rounded">Author</span>` : ""}
+            </button>`;
+        })
+        .join("");
 
-      const container = document.getElementById("caseList");
-      if (slice.length === 0) {
-        container.innerHTML = `<div class="p-8 text-center text-sm text-slate-500">No matching judgments found.</div>`;
+      return `
+        <article class="p-3.5 sm:p-4 hover:bg-slate-50/90 rounded-lg transition space-y-2">
+          <div class="flex items-start justify-between gap-3">
+            <h3 class="text-sm font-semibold text-slate-900 leading-snug">
+              ${escapeHtml(j.title)}
+            </h3>
+            ${
+              j.pdf_url
+                ? `<a
+                    href="${escapeHtml(j.pdf_url)}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="shrink-0 inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2.5 py-1 rounded-lg transition"
+                  >
+                    <span>PDF</span>
+                    <span>↗</span>
+                  </a>`
+                : `<span class="shrink-0 text-[11px] text-slate-400 bg-slate-100 px-2 py-0.5 rounded">No PDF link</span>`
+            }
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5 text-xs">
+            <span class="font-mono text-[11px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded border border-slate-200">
+              ${escapeHtml(j.date || "Date N/A")}
+            </span>
+            ${
+              j.nc
+                ? `<span class="font-mono text-[11px] text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-medium">${escapeHtml(j.nc)}</span>`
+                : ""
+            }
+            ${
+              j.citation
+                ? `<span class="font-mono text-[11px] text-slate-600 bg-slate-50 px-2 py-0.5 rounded border border-slate-200">${escapeHtml(j.citation)}</span>`
+                : ""
+            }
+            <span class="text-[11px] font-medium bg-amber-50 text-amber-900 px-2 py-0.5 rounded border border-amber-200">
+              ${escapeHtml(j.disposal)}
+            </span>
+            <button
+              type="button"
+              onclick="jumpToBenchFromJudgment('${escapeJsAttr(j.bench.join(" | "))}')"
+              class="text-[11px] font-medium bg-purple-50 text-purple-800 hover:bg-purple-100 px-2 py-0.5 rounded border border-purple-200 transition"
+              title="Explore this bench in Benches Explorer"
+            >
+              ${j.benchSize}-Judge Bench →
+            </button>
+          </div>
+
+          <div class="pt-1 flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] font-medium text-slate-500 mr-0.5">Bench:</span>
+            ${benchChips || `<span class="text-xs text-slate-400">Bench not listed</span>`}
+          </div>
+        </article>`;
+    }
+
+    function renderMainJudgmentsView() {
+      const filtered = getFilteredMainJudgments();
+      renderHeaderAndKpis(filtered.length);
+
+      // Selected judge banner
+      const banner = document.getElementById("selectedJudgeBanner");
+      if (state.selectedJudge && judgesIndex.has(state.selectedJudge)) {
+        const jInfo = judgesIndex.get(state.selectedJudge);
+        banner.classList.remove("hidden");
+        document.getElementById("bannerJudgeName").textContent = `Justice ${jInfo.name}`;
+        document.getElementById("bannerJudgeStats").textContent =
+          `${jInfo.authoredIds.length} Authored Judgments • ${jInfo.benchIds.length} Total Bench Appearances`;
       } else {
-        container.innerHTML = slice.map(j => `
-          <div class="p-3.5 hover:bg-slate-50 rounded-lg transition space-y-1.5">
-            <div class="flex items-start justify-between gap-3">
-              <div class="font-medium text-sm text-slate-900 leading-snug">${j.title || "Untitled Order"}</div>
-              ${j.pdf_url ? `<a href="${j.pdf_url}" target="_blank" rel="noopener" class="shrink-0 text-xs font-medium text-indigo-600 hover:text-indigo-800 bg-indigo-50 px-2.5 py-1 rounded">PDF ↗</a>` : ""}
+        banner.classList.add("hidden");
+      }
+
+      const totalItems = filtered.length;
+      const totalPages = Math.max(1, Math.ceil(totalItems / state.judgmentsPageSize));
+      if (state.judgmentsPage > totalPages) state.judgmentsPage = totalPages;
+
+      const startIdx = (state.judgmentsPage - 1) * state.judgmentsPageSize;
+      const endIdx = Math.min(totalItems, startIdx + state.judgmentsPageSize);
+      const pageItems = filtered.slice(startIdx, endIdx);
+
+      const feedContainer = document.getElementById("judgmentsFeedList");
+      if (pageItems.length === 0) {
+        feedContainer.innerHTML = `
+          <div class="py-14 px-6 text-center space-y-2">
+            <div class="text-2xl">⚖️</div>
+            <div class="text-sm font-semibold text-slate-800">No judgments match your current filters</div>
+            <p class="text-xs text-slate-500">Try clearing a filter pill or broadening your search terms.</p>
+          </div>`;
+      } else {
+        feedContainer.innerHTML = pageItems.map(renderJudgmentCard).join("");
+      }
+
+      document.getElementById("judgmentsPaginationInfo").textContent =
+        totalItems === 0
+          ? "Showing 0 results"
+          : `Showing ${startIdx + 1}–${endIdx} of ${totalItems.toLocaleString()} judgments`;
+      document.getElementById("judgmentsPageBadge").textContent = `${state.judgmentsPage} / ${totalPages}`;
+      document.getElementById("judgmentsPrevBtn").disabled = state.judgmentsPage <= 1;
+      document.getElementById("judgmentsNextBtn").disabled = state.judgmentsPage >= totalPages;
+    }
+
+    // =========================================================================
+    // 7. VIEW 2: JUDGE PROFILES (Full View & Quick Drawer)
+    // =========================================================================
+    function buildJudgeProfileMarkup(judgeName, options = {}) {
+      const isDrawer = Boolean(options.isDrawer);
+      const entry = judgesIndex.get(judgeName);
+      if (!entry) {
+        return `<div class="p-6 text-sm text-slate-500">Justice record not found.</div>`;
+      }
+
+      const authoredCount = entry.authoredIds.length;
+      const benchCount = entry.benchIds.length;
+      const authRatio = benchCount > 0 ? Math.round((authoredCount / benchCount) * 100) : 0;
+
+      // Top Co-Justices
+      const coJusticesArr = Array.from(entry.coJustices.entries())
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+        .slice(0, 8);
+
+      // Disposal breakdown
+      const disposalsArr = Array.from(entry.disposals.entries()).sort((a, b) => b[1] - a[1]);
+
+      // Monthly timeline
+      const monthsArr = Array.from(entry.months.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+
+      // Determine active role & disposal filter for this profile
+      const roleMode = isDrawer ? "all" : state.profileRoleMode;
+      const dispFilter = isDrawer ? "" : state.profileDisposalFilter;
+
+      const candidateIds =
+        roleMode === "authored"
+          ? entry.authoredIds
+          : roleMode === "bench"
+          ? entry.benchIds
+          : Array.from(new Set([...entry.authoredIds, ...entry.benchIds]));
+
+      let cases = candidateIds
+        .map((id) => judgmentById.get(id))
+        .filter(Boolean)
+        .filter((c) => (!dispFilter || c.disposal === dispFilter) && matchesGlobalSearch(c, state.globalSearch))
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      const coJusticesHtml =
+        coJusticesArr.length === 0
+          ? `<p class="text-xs text-slate-400">No shared co-justice appearances recorded.</p>`
+          : coJusticesArr
+              .map(
+                ([partner, sharedCount]) => `
+                <button
+                  type="button"
+                  onclick="navigateToJudgeProfile('${escapeJsAttr(partner)}')"
+                  class="w-full flex items-center justify-between px-3 py-2 rounded-lg border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/60 transition text-left"
+                >
+                  <span class="text-xs font-semibold text-slate-800 truncate pr-2">${escapeHtml(partner)}</span>
+                  <span class="text-[11px] font-mono font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded shrink-0">
+                    ${sharedCount} ${sharedCount === 1 ? "case" : "cases"}
+                  </span>
+                </button>`
+              )
+              .join("");
+
+      const disposalsHtml = disposalsArr
+        .map(([label, count]) => {
+          const pct = benchCount > 0 ? Math.round((count / benchCount) * 100) : 0;
+          const isActiveDisp = !isDrawer && state.profileDisposalFilter === label;
+          return `
+            <button
+              type="button"
+              ${isDrawer ? "" : `onclick="toggleProfileDisposalFilter('${escapeJsAttr(label)}')"`}
+              class="w-full text-left space-y-1 p-2 rounded-lg border transition ${
+                isActiveDisp ? "border-indigo-400 bg-indigo-50/60" : "border-slate-100 hover:bg-slate-50"
+              }"
+            >
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-medium text-slate-800">${escapeHtml(label)}</span>
+                <span class="font-mono text-slate-600">${count} (${pct}%)</span>
+              </div>
+              <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full bg-indigo-600 rounded-full" style="width: ${pct}%"></div>
+              </div>
+            </button>`;
+        })
+        .join("");
+
+      const timelineHtml = monthsArr
+        .map(
+          ([ym, cnt]) => `
+          <div class="px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-center min-w-[74px]">
+            <div class="text-[10px] font-mono text-slate-500">${escapeHtml(ym)}</div>
+            <div class="text-xs font-bold text-slate-900 mt-0.5">${cnt}</div>
+          </div>`
+        )
+        .join("");
+
+      const casesHtml =
+        cases.length === 0
+          ? `<div class="p-6 text-center text-xs text-slate-500">No judgments match the selected profile filter.</div>`
+          : cases
+              .map(
+                (c) => `
+                <div class="p-3 hover:bg-slate-50 rounded-lg border border-slate-100 transition space-y-1">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="text-xs sm:text-sm font-semibold text-slate-900 leading-snug">${escapeHtml(c.title)}</div>
+                    ${
+                      c.pdf_url
+                        ? `<a href="${escapeHtml(c.pdf_url)}" target="_blank" rel="noopener noreferrer" class="shrink-0 text-[11px] font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200 hover:bg-indigo-100">PDF ↗</a>`
+                        : ""
+                    }
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <span class="font-mono bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded">${escapeHtml(c.date || "N/A")}</span>
+                    ${c.nc ? `<span class="font-mono bg-emerald-50 text-emerald-800 px-1.5 py-0.5 rounded">${escapeHtml(c.nc)}</span>` : ""}
+                    <span class="bg-amber-50 text-amber-900 px-1.5 py-0.5 rounded">${escapeHtml(c.disposal)}</span>
+                    ${
+                      c.author === entry.name
+                        ? `<span class="bg-indigo-600 text-white px-1.5 py-0.5 rounded font-semibold">Authored</span>`
+                        : `<span class="bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded">Bench${c.author ? ` • Author: ${escapeHtml(c.author)}` : ""}</span>`
+                    }
+                  </div>
+                </div>`
+              )
+              .join("");
+
+      return `
+        <!-- Profile Header Card -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+            <div>
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-indigo-600">Supreme Court of India • 2026</span>
+              <h2 class="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">Justice ${escapeHtml(entry.name)}</h2>
             </div>
-            <div class="flex flex-wrap items-center gap-2 text-xs text-slate-600">
-              <span class="font-mono bg-slate-100 px-2 py-0.5 rounded">${j.date || "No Date"}</span>
-              ${j.nc ? `<span class="font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">${j.nc}</span>` : ""}
-              <span class="bg-amber-50 text-amber-800 px-2 py-0.5 rounded">${j.disposal}</span>
+            ${
+              !isDrawer
+                ? `<button
+                    type="button"
+                    onclick="filterMainFeedByJudge('${escapeJsAttr(entry.name)}')"
+                    class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition shrink-0"
+                  >
+                    View in Judgments Feed →
+                  </button>`
+                : ""
+            }
+          </div>
+
+          <!-- Profile Metrics Grid -->
+          <div class="grid grid-cols-3 gap-3">
+            <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-100">
+              <div class="text-[11px] font-medium text-indigo-800">Authored Judgments</div>
+              <div class="text-xl font-bold text-indigo-700 mt-0.5">${authoredCount}</div>
             </div>
-            <div class="text-xs text-slate-500">
-              <span class="font-medium text-slate-700">Author:</span> ${j.author || "Not attributed (Order)"}
-              ${j.bench.length ? ` • <span class="font-medium text-slate-700">Bench:</span> ${j.bench.join(", ")}` : ""}
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="text-[11px] font-medium text-slate-600">Bench Appearances</div>
+              <div class="text-xl font-bold text-slate-900 mt-0.5">${benchCount}</div>
+            </div>
+            <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-100">
+              <div class="text-[11px] font-medium text-emerald-800">Authored / Bench Ratio</div>
+              <div class="text-xl font-bold text-emerald-700 mt-0.5">${authRatio}%</div>
             </div>
           </div>
-        `).join("");
-      }
 
-      document.getElementById("pageInfo").textContent = `Page ${currentPage} of ${totalPages} (${items.length} total)`;
-      document.getElementById("prevPage").disabled = currentPage <= 1;
-      document.getElementById("nextPage").disabled = currentPage >= totalPages;
+          <!-- Monthly Activity Strip -->
+          <div>
+            <div class="text-xs font-semibold text-slate-700 mb-2">2026 Monthly Bench Activity</div>
+            <div class="flex items-center gap-2 overflow-x-auto pb-1">
+              ${timelineHtml || `<span class="text-xs text-slate-400">No dated rulings</span>`}
+            </div>
+          </div>
+        </div>
+
+        <!-- Disposals & Frequent Co-Justices -->
+        <div class="grid grid-cols-1 ${isDrawer ? "grid-cols-1" : "md:grid-cols-2"} gap-4">
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">Disposal Breakdown</h3>
+              ${
+                !isDrawer && state.profileDisposalFilter
+                  ? `<button type="button" onclick="toggleProfileDisposalFilter('')" class="text-[11px] text-indigo-600 hover:underline">Reset</button>`
+                  : ""
+              }
+            </div>
+            <div class="space-y-2">${disposalsHtml}</div>
+          </div>
+
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-2.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">Frequent Co-Justices (Bench Partners)</h3>
+            <p class="text-[11px] text-slate-500">Click a co-justice to open their profile</p>
+            <div class="space-y-1.5 max-h-60 overflow-y-auto pr-0.5">${coJusticesHtml}</div>
+          </div>
+        </div>
+
+        <!-- Justice's Judgments List -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-100">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Rulings (${cases.length})</h3>
+              <p class="text-xs text-slate-500">
+                ${
+                  dispFilter
+                    ? `Filtered by disposal: ${escapeHtml(dispFilter)}`
+                    : "Showing rulings for this justice"
+                }
+              </p>
+            </div>
+            ${
+              !isDrawer
+                ? `<div class="inline-flex rounded-lg border border-slate-300 p-0.5 bg-slate-100 text-xs shrink-0">
+                    <button
+                      type="button"
+                      onclick="setProfileRoleMode('authored')"
+                      class="px-2.5 py-1 rounded-md font-medium transition ${
+                        state.profileRoleMode === "authored" ? "bg-white text-slate-900 shadow-sm" : "text-slate-600"
+                      }"
+                    >
+                      Authored (${authoredCount})
+                    </button>
+                    <button
+                      type="button"
+                      onclick="setProfileRoleMode('bench')"
+                      class="px-2.5 py-1 rounded-md font-medium transition ${
+                        state.profileRoleMode === "bench" ? "bg-white text-slate-900 shadow-sm" : "text-slate-600"
+                      }"
+                    >
+                      All Bench (${benchCount})
+                    </button>
+                  </div>`
+                : ""
+            }
+          </div>
+          <div class="space-y-2 max-h-[460px] overflow-y-auto pr-1">${casesHtml}</div>
+        </div>
+      `;
     }
 
-    // Event Listeners
-    document.getElementById("judgeSearch").addEventListener("input", renderJudges);
-    document.getElementById("caseSearch").addEventListener("input", () => { currentPage = 1; renderCases(); });
-    document.getElementById("disposalFilter").addEventListener("change", () => { currentPage = 1; renderCases(); });
-    document.getElementById("resetJudgeBtn").addEventListener("click", () => selectJudge(null));
-    document.getElementById("prevPage").addEventListener("click", () => { currentPage--; renderCases(); });
-    document.getElementById("nextPage").addEventListener("click", () => { currentPage++; renderCases(); });
+    function renderProfileDirectory() {
+      const q = document.getElementById("profileDirectorySearch").value.trim().toUpperCase();
+      const container = document.getElementById("profileDirectoryList");
+      const list = sortedJudgesList.filter((j) => !q || j.name.includes(q));
 
-    document.querySelectorAll(".role-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        roleMode = btn.dataset.role;
-        currentPage = 1;
-        document.querySelectorAll(".role-btn").forEach(b => {
-          const active = b.dataset.role === roleMode;
-          b.className = `role-btn px-3 py-1 rounded-md font-medium ${active ? "bg-white text-slate-900 shadow-sm" : "text-slate-600"}`;
-        });
-        renderCases();
+      if (list.length === 0) {
+        container.innerHTML = `<div class="p-6 text-xs text-slate-500 text-center">No matching justices.</div>`;
+        return;
+      }
+
+      container.innerHTML = list
+        .map((j) => {
+          const active = state.profileSelectedJudge === j.name;
+          return `
+            <button
+              type="button"
+              onclick="selectProfileJudge('${escapeJsAttr(j.name)}')"
+              class="w-full text-left px-4 py-3 flex items-center justify-between gap-2 hover:bg-indigo-50/70 transition ${
+                active ? "bg-indigo-50 border-l-4 border-indigo-600" : ""
+              }"
+            >
+              <div class="min-w-0">
+                <div class="text-xs font-semibold text-slate-900 truncate">${escapeHtml(j.name)}</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">${j.coJustices.size} co-justices</div>
+              </div>
+              <div class="text-xs font-mono shrink-0">
+                <span class="text-indigo-600 font-bold">${j.authoredIds.length}</span>
+                <span class="text-slate-400"> / ${j.benchIds.length}</span>
+              </div>
+            </button>`;
+        })
+        .join("");
+    }
+
+    function renderProfilesView() {
+      renderHeaderAndKpis();
+      renderProfileDirectory();
+      const targetName = state.profileSelectedJudge || (sortedJudgesList[0] && sortedJudgesList[0].name);
+      state.profileSelectedJudge = targetName;
+      document.getElementById("judgeProfileDetailContainer").innerHTML = buildJudgeProfileMarkup(targetName, {
+        isDrawer: false
       });
-    });
+      renderBreadcrumbAndPills();
+    }
 
-    init();
+    function selectProfileJudge(name) {
+      if (!judgesIndex.has(name)) return;
+      state.profileSelectedJudge = name;
+      state.profileDisposalFilter = "";
+      renderProfilesView();
+    }
+
+    function setProfileRoleMode(mode) {
+      state.profileRoleMode = mode;
+      renderProfilesView();
+    }
+
+    function toggleProfileDisposalFilter(label) {
+      state.profileDisposalFilter = state.profileDisposalFilter === label ? "" : label;
+      renderProfilesView();
+    }
+
+    function navigateToJudgeProfile(judgeName) {
+      if (!judgesIndex.has(judgeName)) return;
+      closeJudgeDrawer();
+      state.profileSelectedJudge = judgeName;
+      state.profileDisposalFilter = "";
+      switchTab("profiles");
+    }
+
+    function filterMainFeedByJudge(judgeName) {
+      closeJudgeDrawer();
+      state.selectedJudge = judgeName;
+      state.judgmentsPage = 1;
+      document.getElementById("clearSelectedJudgeMainBtn").classList.remove("hidden");
+      switchTab("judgments");
+      renderSidebarJudges();
+    }
+
+    // Drawer Controls
+    function openJudgeDrawer(judgeName) {
+      if (!judgesIndex.has(judgeName)) return;
+      state.profileSelectedJudge = judgeName;
+      document.getElementById("drawerJudgeTitle").textContent = `Justice ${judgeName}`;
+      document.getElementById("drawerBody").innerHTML = buildJudgeProfileMarkup(judgeName, { isDrawer: true });
+      document.getElementById("judgeDrawerBackdrop").classList.remove("hidden");
+      document.getElementById("judgeDrawer").classList.remove("hidden");
+    }
+
+    function closeJudgeDrawer() {
+      document.getElementById("judgeDrawerBackdrop").classList.add("hidden");
+      document.getElementById("judgeDrawer").classList.add("hidden");
+    }
+
+    // =========================================================================
+    // 8. VIEW 3: BENCHES EXPLORER RENDERER
+    // =========================================================================
+    function setBenchSizeFilter(sizeVal) {
+      state.benchSizeFilter = sizeVal;
+      document.querySelectorAll(".bench-size-btn").forEach((btn) => {
+        const active = btn.dataset.benchSize === sizeVal;
+        btn.className = active
+          ? "bench-size-btn px-3 py-1.5 rounded-md font-semibold bg-white text-slate-900 shadow-sm transition"
+          : "bench-size-btn px-3 py-1.5 rounded-md font-medium text-slate-600 hover:text-slate-900 transition";
+      });
+      renderBenchesView();
+      renderBreadcrumbAndPills();
+    }
+
+    function toggleBenchExpansion(benchKey) {
+      if (state.expandedBenchKeys.has(benchKey)) {
+        state.expandedBenchKeys.delete(benchKey);
+      } else {
+        state.expandedBenchKeys.add(benchKey);
+      }
+      renderBenchesView();
+    }
+
+    function jumpToBenchFromJudgment(benchKey) {
+      if (!benchKey) {
+        switchTab("benches");
+        return;
+      }
+      state.benchSizeFilter = "all";
+      state.benchSearch = "";
+      document.getElementById("benchSearchInput").value = "";
+      state.expandedBenchKeys.add(benchKey);
+      switchTab("benches");
+    }
+
+    function renderBenchesView() {
+      const filteredBenches = getFilteredBenches();
+      renderHeaderAndKpis();
+
+      const container = document.getElementById("benchesListContainer");
+      if (filteredBenches.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-xl border border-slate-200 p-10 text-center space-y-2">
+            <div class="text-2xl">🏛️</div>
+            <div class="text-sm font-semibold text-slate-800">No benches match your current filter</div>
+            <p class="text-xs text-slate-500">Try selecting "All Benches" or clearing the search box.</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = filteredBenches
+        .map((b) => {
+          const isExpanded = state.expandedBenchKeys.has(b.key) || filteredBenches.length <= 3;
+          const cases = b.judgmentIds
+            .map((id) => judgmentById.get(id))
+            .filter(Boolean)
+            .sort((x, y) => y.date.localeCompare(x.date));
+
+          const judgeButtons = b.displayMembers
+            .map(
+              (member) => `
+              <button
+                type="button"
+                onclick="openJudgeDrawer('${escapeJsAttr(member)}')"
+                class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-indigo-100 text-slate-800 hover:text-indigo-900 border border-slate-200 transition"
+              >
+                ${escapeHtml(member)}
+              </button>`
+            )
+            .join("");
+
+          const casesRows = cases
+            .map(
+              (c) => `
+              <div class="p-3 rounded-lg bg-slate-50 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="space-y-1">
+                  <div class="text-xs sm:text-sm font-semibold text-slate-900">${escapeHtml(c.title)}</div>
+                  <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-600">
+                    <span class="font-mono bg-white px-2 py-0.5 rounded border border-slate-200">${escapeHtml(c.date || "N/A")}</span>
+                    ${c.nc ? `<span class="font-mono bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded border border-emerald-200">${escapeHtml(c.nc)}</span>` : ""}
+                    <span class="bg-amber-50 text-amber-900 px-2 py-0.5 rounded border border-amber-200">${escapeHtml(c.disposal)}</span>
+                    ${c.author ? `<span>Author: <strong class="text-slate-800">${escapeHtml(c.author)}</strong></span>` : ""}
+                  </div>
+                </div>
+                ${
+                  c.pdf_url
+                    ? `<a href="${escapeHtml(c.pdf_url)}" target="_blank" rel="noopener noreferrer" class="shrink-0 text-xs font-semibold text-indigo-700 bg-white hover:bg-indigo-50 px-3 py-1.5 rounded-lg border border-indigo-200 transition text-center">PDF ↗</a>`
+                    : ""
+                }
+              </div>`
+            )
+            .join("");
+
+          return `
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="space-y-2.5">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-bold px-2.5 py-1 rounded-md bg-purple-100 text-purple-900 border border-purple-200">
+                      ${escapeHtml(benchCategoryLabel(b.size))}
+                    </span>
+                    <span class="text-xs font-mono font-semibold px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-800 border border-indigo-200">
+                      ${b.judgmentIds.length} ${b.judgmentIds.length === 1 ? "Case" : "Cases"}
+                    </span>
+                    ${
+                      b.latestDate
+                        ? `<span class="text-xs font-mono text-slate-500">Latest: ${escapeHtml(b.latestDate)}</span>`
+                        : ""
+                    }
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    ${judgeButtons}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onclick="toggleBenchExpansion('${escapeJsAttr(b.key)}')"
+                  class="px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 transition shrink-0 self-start md:self-center"
+                >
+                  ${isExpanded ? "Hide Cases ▲" : `Inspect ${cases.length} ${cases.length === 1 ? "Case" : "Cases"} ▼`}
+                </button>
+              </div>
+
+              ${
+                isExpanded
+                  ? `<div class="px-4 sm:px-5 pb-4 sm:pb-5 pt-2 border-t border-slate-100 space-y-2">${casesRows}</div>`
+                  : ""
+              }
+            </div>`;
+        })
+        .join("");
+    }
+
+    // =========================================================================
+    // 9. VIEW 4: ANALYTICS OVERVIEW (Chart.js)
+    // =========================================================================
+    function upsertChart(key, canvasId, config) {
+      const ctx = document.getElementById(canvasId);
+      if (!ctx || typeof Chart === "undefined") return;
+      if (charts[key]) {
+        charts[key].destroy();
+      }
+      charts[key] = new Chart(ctx, config);
+    }
+
+    function renderAnalyticsCharts() {
+      renderHeaderAndKpis();
+
+      // 1. Top 10 Justices by Authored Judgments
+      const topJudges = sortedJudgesList.slice(0, 10);
+      upsertChart("topAuthored", "chartTopAuthored", {
+        type: "bar",
+        data: {
+          labels: topJudges.map((j) => j.name),
+          datasets: [
+            {
+              label: "Authored Judgments",
+              data: topJudges.map((j) => j.authoredIds.length),
+              backgroundColor: "#4f46e5",
+              borderRadius: 6
+            },
+            {
+              label: "Bench Appearances",
+              data: topJudges.map((j) => j.benchIds.length),
+              backgroundColor: "#c7d2fe",
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          onClick: (_evt, elements) => {
+            if (elements && elements.length > 0) {
+              const idx = elements[0].index;
+              if (topJudges[idx]) {
+                navigateToJudgeProfile(topJudges[idx].name);
+              }
+            }
+          },
+          plugins: { legend: { position: "top" } },
+          scales: {
+            x: { ticks: { font: { size: 10 }, maxRotation: 35, minRotation: 0 } },
+            y: { beginAtZero: true, ticks: { precision: 0 } }
+          }
+        }
+      });
+
+      // 2. Bench Size Distribution
+      const sizeCounts = { "2-Judge": 0, "3-Judge": 0, "5+ Larger": 0, Other: 0 };
+      judgmentsList.forEach((j) => {
+        if (j.benchSize === 2) sizeCounts["2-Judge"] += 1;
+        else if (j.benchSize === 3) sizeCounts["3-Judge"] += 1;
+        else if (j.benchSize >= 5) sizeCounts["5+ Larger"] += 1;
+        else sizeCounts["Other"] += 1;
+      });
+      upsertChart("benchSizes", "chartBenchSizes", {
+        type: "doughnut",
+        data: {
+          labels: Object.keys(sizeCounts),
+          datasets: [
+            {
+              data: Object.values(sizeCounts),
+              backgroundColor: ["#4f46e5", "#0ea5e9", "#f59e0b", "#94a3b8"],
+              borderWidth: 1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: "right" } }
+        }
+      });
+
+      // 3. Disposal Nature Breakdown
+      const dispMap = new Map();
+      judgmentsList.forEach((j) => {
+        dispMap.set(j.disposal, (dispMap.get(j.disposal) || 0) + 1);
+      });
+      const sortedDisp = Array.from(dispMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 8);
+      upsertChart("disposals", "chartDisposals", {
+        type: "bar",
+        data: {
+          labels: sortedDisp.map((d) => d[0]),
+          datasets: [
+            {
+              label: "Rulings",
+              data: sortedDisp.map((d) => d[1]),
+              backgroundColor: "#10b981",
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+      });
+
+      // 4. Monthly Activity Timeline (2026)
+      const monthMap = new Map();
+      judgmentsList.forEach((j) => {
+        const mk = /^\d{4}-\d{2}/.test(j.date) ? j.date.slice(0, 7) : "Unknown";
+        monthMap.set(mk, (monthMap.get(mk) || 0) + 1);
+      });
+      const sortedMonths = Array.from(monthMap.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+      upsertChart("monthly", "chartMonthly", {
+        type: "line",
+        data: {
+          labels: sortedMonths.map((m) => m[0]),
+          datasets: [
+            {
+              label: "Judgments Recorded",
+              data: sortedMonths.map((m) => m[1]),
+              borderColor: "#4f46e5",
+              backgroundColor: "rgba(79, 70, 229, 0.12)",
+              fill: true,
+              tension: 0.3,
+              pointRadius: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 10. EVENT BINDINGS & INITIALIZATION
+    // =========================================================================
+    function bindEvents() {
+      // Tab switching
+      document.querySelectorAll(".nav-tab").forEach((btn) => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      // Global search
+      const globalInput = document.getElementById("globalSearchInput");
+      const clearGlobalBtn = document.getElementById("clearGlobalSearchBtn");
+      globalInput.addEventListener("input", () => {
+        state.globalSearch = globalInput.value;
+        state.judgmentsPage = 1;
+        clearGlobalBtn.classList.toggle("hidden", !state.globalSearch.trim());
+        refreshCurrentView();
+      });
+      clearGlobalBtn.addEventListener("click", () => {
+        state.globalSearch = "";
+        globalInput.value = "";
+        clearGlobalBtn.classList.add("hidden");
+        refreshCurrentView();
+      });
+
+      // Sidebar judge search & reset
+      document.getElementById("sidebarJudgeSearch").addEventListener("input", renderSidebarJudges);
+      document.getElementById("clearSelectedJudgeMainBtn").addEventListener("click", () => selectMainJudgeFilter(null));
+      document.getElementById("dismissJudgeBannerBtn").addEventListener("click", () => selectMainJudgeFilter(null));
+      document.getElementById("openJudgeProfileFromBannerBtn").addEventListener("click", () => {
+        if (state.selectedJudge) navigateToJudgeProfile(state.selectedJudge);
+      });
+
+      // Main role toggle
+      document.querySelectorAll(".main-role-btn").forEach((btn) => {
+        btn.addEventListener("click", () => setMainRoleMode(btn.dataset.roleMode));
+      });
+
+      // Main filters & sort
+      document.getElementById("mainBenchSizeFilter").addEventListener("change", (e) => {
+        state.mainBenchSizeFilter = e.target.value;
+        state.judgmentsPage = 1;
+        renderMainJudgmentsView();
+        renderBreadcrumbAndPills();
+      });
+      document.getElementById("mainDisposalFilter").addEventListener("change", (e) => {
+        state.mainDisposalFilter = e.target.value;
+        state.judgmentsPage = 1;
+        renderMainJudgmentsView();
+        renderBreadcrumbAndPills();
+      });
+      document.getElementById("mainSortSelect").addEventListener("change", (e) => {
+        state.mainSort = e.target.value;
+        renderMainJudgmentsView();
+      });
+
+      // Pagination
+      document.getElementById("judgmentsPrevBtn").addEventListener("click", () => {
+        if (state.judgmentsPage > 1) {
+          state.judgmentsPage -= 1;
+          renderMainJudgmentsView();
+        }
+      });
+      document.getElementById("judgmentsNextBtn").addEventListener("click", () => {
+        state.judgmentsPage += 1;
+        renderMainJudgmentsView();
+      });
+
+      // Profile directory search
+      document.getElementById("profileDirectorySearch").addEventListener("input", renderProfileDirectory);
+
+      // Benches Explorer filters
+      document.querySelectorAll(".bench-size-btn").forEach((btn) => {
+        btn.addEventListener("click", () => setBenchSizeFilter(btn.dataset.benchSize));
+      });
+      document.getElementById("benchSearchInput").addEventListener("input", (e) => {
+        state.benchSearch = e.target.value;
+        renderBenchesView();
+        renderBreadcrumbAndPills();
+      });
+      document.getElementById("benchSortSelect").addEventListener("change", (e) => {
+        state.benchSort = e.target.value;
+        renderBenchesView();
+      });
+
+      // Drawer close & expand
+      document.getElementById("closeDrawerBtn").addEventListener("click", closeJudgeDrawer);
+      document.getElementById("judgeDrawerBackdrop").addEventListener("click", closeJudgeDrawer);
+      document.getElementById("drawerExpandToFullTabBtn").addEventListener("click", () => {
+        if (state.profileSelectedJudge) {
+          navigateToJudgeProfile(state.profileSelectedJudge);
+        }
+      });
+    }
+
+    async function initApp() {
+      bindEvents();
+      await loadData();
+      populateMainFilterDropdowns();
+      renderSidebarJudges();
+      renderMainJudgmentsView();
+      renderBreadcrumbAndPills();
+    }
+
+    initApp();
   </script>
 </body>
 </html>
