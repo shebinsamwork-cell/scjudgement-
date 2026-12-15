@@ -1,0 +1,41 @@
+name: Fetch SC 2026 Judgments
+
+on:
+  schedule:
+    - cron: "0 2 * * *" # Runs daily at 02:00 UTC (07:30 IST)
+  workflow_dispatch:    # Allows manual trigger from GitHub Actions UI
+
+permissions:
+  contents: write
+
+jobs:
+  update-data:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Fetch and categorize 2026 judgments
+        run: python fetch.py
+
+      - name: Commit and push updated JSON if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/judgments_2026.json
+          if git diff --staged --quiet; then
+            echo "No new judgments found."
+          else
+            git commit -m "chore(data): update 2026 SC judgments ($(date -u +'%Y-%m-%d'))"
+            git push
+          fi
