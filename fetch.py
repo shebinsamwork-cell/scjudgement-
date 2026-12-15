@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 import duckdb
 import pandas as pd
 
-YEAR = 2026
+YEAR = 2025
 S3_PARQUET_URL = (
     f"s3://indian-supreme-court-judgments/metadata/parquet/year={YEAR}/metadata.parquet"
 )
